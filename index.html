@@ -1,0 +1,374 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure QR Attendance</title>
+
+    <!-- Libraries -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-slate-100 min-h-screen">
+
+    <!-- =========================
+         AUTH SCREEN
+    ========================== -->
+    <div id="auth-screen"
+         class="fixed inset-0 bg-slate-900 flex items-center justify-center z-[100] px-4">
+
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md">
+            <h2 id="auth-title"
+                class="text-2xl font-bold mb-6 text-center text-blue-600">
+                Student Login
+            </h2>
+
+            <div class="space-y-4">
+                <input id="auth-user"
+                       type="text"
+                       placeholder="Username"
+                       class="w-full border p-3 rounded-lg outline-none focus:border-blue-500">
+
+                <input id="auth-pass"
+                       type="password"
+                       placeholder="Password"
+                       class="w-full border p-3 rounded-lg outline-none focus:border-blue-500">
+
+                <button id="auth-btn"
+                        onclick="handleAuth()"
+                        class="w-full bg-blue-600 text-white py-3 rounded-lg font-bold hover:bg-blue-700">
+                    Login
+                </button>
+
+                <p class="text-center text-sm text-gray-500">
+                    <span id="auth-toggle-text">Don't have an account?</span>
+                    <button id="auth-toggle-btn"
+                            onclick="toggleAuthMode()"
+                            class="text-blue-600 font-bold underline">
+                        Register
+                    </button>
+                </p>
+            </div>
+
+            <div id="auth-msg"
+                 class="mt-4 text-center text-sm hidden"></div>
+        </div>
+    </div>
+
+    <!-- =========================
+         MAIN APPLICATION
+    ========================== -->
+    <div id="main-app" class="hidden">
+
+        <!-- Navbar -->
+        <nav class="bg-white p-4 shadow-sm flex justify-between items-center px-6">
+            <span class="font-bold text-blue-600">
+                Attendance System
+            </span>
+
+            <button onclick="location.reload()"
+                    class="text-xs bg-red-50 text-red-600 px-3 py-1 rounded">
+                Logout
+            </button>
+        </nav>
+
+        <!-- Tabs -->
+        <div class="max-w-md mx-auto mt-6 p-2 bg-white rounded-xl shadow-sm flex">
+            <button id="btn-student"
+                    onclick="switchTab('student')"
+                    class="flex-1 py-2 rounded-lg font-bold bg-blue-600 text-white">
+                Student
+            </button>
+
+            <button id="btn-teacher"
+                    onclick="switchTab('teacher')"
+                    class="flex-1 py-2 rounded-lg font-bold text-gray-500">
+                Teacher
+            </button>
+        </div>
+
+        <main class="max-w-md mx-auto mt-6 px-4 pb-20">
+
+            <!-- =========================
+                 STUDENT SECTION
+            ========================== -->
+            <div id="section-student"
+                 class="bg-white p-6 rounded-2xl shadow-md">
+
+                <h2 class="text-xl font-bold mb-4">
+                    Submit Attendance
+                </h2>
+
+                <input id="studentName"
+                       type="text"
+                       placeholder="Your Full Name"
+                       class="w-full border p-3 rounded-xl mb-3">
+
+                <input id="studentId"
+                       type="text"
+                       placeholder="Student ID"
+                       class="w-full border p-3 rounded-xl mb-4">
+
+                <div id="reader"
+                     class="rounded-xl overflow-hidden mb-4"></div>
+
+                <button id="start-btn"
+                        onclick="startScanner()"
+                        class="w-full bg-blue-600 text-white py-3 rounded-xl font-bold">
+                    📸 Open Scanner
+                </button>
+
+                <button onclick="manualSubmit()"
+                        class="w-full mt-3 border border-blue-600 text-blue-600 py-3 rounded-xl">
+                    ✅ Submit Manually
+                </button>
+
+                <div id="student-msg"
+                     class="mt-4 p-3 rounded-lg text-center hidden"></div>
+            </div>
+
+            <!-- =========================
+                 TEACHER SECTION
+            ========================== -->
+            <div id="section-teacher"
+                 class="hidden space-y-6">
+
+                <!-- QR Code -->
+                <div class="bg-white p-6 rounded-2xl shadow-md text-center">
+                    <div id="qrcode"
+                         class="inline-block p-4 border-4 border-blue-600 rounded-xl mb-4">
+                    </div>
+                </div>
+
+                <!-- Attendance Records -->
+                <div class="bg-white p-6 rounded-2xl shadow-md">
+                    <button onclick="refreshRecords()"
+                            class="w-full mb-4 text-blue-600 font-bold">
+                        Refresh List
+                    </button>
+
+                    <ul id="attendance-list"
+                        class="divide-y"></ul>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- =========================
+         JAVASCRIPT
+    ========================== -->
+    <script>
+        const API = "http://localhost:3000";
+
+        let isLoginMode = true;
+        let html5QrcodeScanner = null;
+
+        /* -----------------------
+           AUTHENTICATION
+        ----------------------- */
+        function toggleAuthMode() {
+            isLoginMode = !isLoginMode;
+
+            document.getElementById('auth-title').innerText =
+                isLoginMode ? "Student Login" : "Register Account";
+
+            document.getElementById('auth-btn').innerText =
+                isLoginMode ? "Login" : "Register Now";
+
+            document.getElementById('auth-toggle-text').innerText =
+                isLoginMode
+                    ? "Don't have an account?"
+                    : "Already have an account?";
+
+            document.getElementById('auth-toggle-btn').innerText =
+                isLoginMode ? "Register" : "Login";
+        }
+
+        async function handleAuth() {
+            const username = document.getElementById('auth-user').value;
+            const password = document.getElementById('auth-pass').value;
+            const msg = document.getElementById('auth-msg');
+
+            const endpoint = isLoginMode
+                ? "/login"
+                : "/register";
+
+            if (!username || !password) {
+                alert("Fill all fields");
+                return;
+            }
+
+            try {
+                const res = await fetch(API + endpoint, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        username,
+                        password
+                    })
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    if (isLoginMode) {
+                        document
+                            .getElementById('auth-screen')
+                            .classList.add('hidden');
+
+                        document
+                            .getElementById('main-app')
+                            .classList.remove('hidden');
+                    } else {
+                        alert("Success! Now login.");
+                        toggleAuthMode();
+                    }
+                } else {
+                    msg.innerText = data.error;
+                    msg.className =
+                        "mt-4 text-center text-sm block text-red-500";
+                }
+
+            } catch (error) {
+                alert("Server is offline!");
+            }
+        }
+
+        /* -----------------------
+           TAB SWITCHING
+        ----------------------- */
+        function switchTab(role) {
+
+            const isStudent = role === "student";
+
+            document
+                .getElementById('section-student')
+                .classList.toggle('hidden', !isStudent);
+
+            document
+                .getElementById('section-teacher')
+                .classList.toggle('hidden', isStudent);
+
+            document.getElementById('btn-student').className =
+                isStudent
+                    ? 'flex-1 py-2 rounded-lg font-bold bg-blue-600 text-white'
+                    : 'flex-1 py-2 rounded-lg font-bold text-gray-500';
+
+            document.getElementById('btn-teacher').className =
+                !isStudent
+                    ? 'flex-1 py-2 rounded-lg font-bold bg-blue-600 text-white'
+                    : 'flex-1 py-2 rounded-lg font-bold text-gray-500';
+
+            if (!isStudent) {
+                generateTeacherQR();
+                refreshRecords();
+            }
+        }
+
+        /* -----------------------
+           QR SCANNER
+        ----------------------- */
+        function startScanner() {
+
+            html5QrcodeScanner =
+                new Html5QrcodeScanner(
+                    "reader",
+                    {
+                        fps: 10,
+                        qrbox: 200
+                    }
+                );
+
+            html5QrcodeScanner.render((text) => {
+                html5QrcodeScanner.clear();
+                submitData("Scanned: " + text);
+            });
+        }
+
+        function manualSubmit() {
+            submitData("Manual Entry");
+        }
+
+        /* -----------------------
+           ATTENDANCE
+        ----------------------- */
+        function submitData(info) {
+
+            const name =
+                document.getElementById('studentName').value;
+
+            const id =
+                document.getElementById('studentId').value;
+
+            fetch(API + "/mark-attendance", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    studentName: name,
+                    studentId: id,
+                    timestamp:
+                        new Date().toLocaleString()
+                        + " (" + info + ")"
+                })
+            })
+            .then(() => {
+                const msg =
+                    document.getElementById('student-msg');
+
+                msg.innerText = "Attendance Marked!";
+                msg.className =
+                    "mt-4 p-3 rounded-lg text-center block bg-green-100 text-green-800";
+            });
+        }
+
+        /* -----------------------
+           TEACHER QR
+        ----------------------- */
+        function generateTeacherQR() {
+
+            document.getElementById("qrcode").innerHTML = "";
+
+            new QRCode(
+                document.getElementById("qrcode"),
+                {
+                    text: "MATHS_101",
+                    width: 180,
+                    height: 180
+                }
+            );
+        }
+
+        /* -----------------------
+           RECORDS
+        ----------------------- */
+        function refreshRecords() {
+
+            fetch(API + "/records")
+                .then(response => response.json())
+                .then(data => {
+
+                    document.getElementById(
+                        "attendance-list"
+                    ).innerHTML = data
+                        .map(record => `
+                            <li class="py-2">
+                                <b>${record.studentName}</b><br>
+                                <small>${record.timestamp}</small>
+                            </li>
+                        `)
+                        .reverse()
+                        .join("");
+                });
+        }
+    </script>
+
+</body>
+</html>
