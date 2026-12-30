@@ -10,6 +10,288 @@
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            color: #17233c;
+        }
+
+        body {
+            background:
+                radial-gradient(ellipse at 12% 0%, rgba(219, 234, 254, .7), transparent 34rem),
+                #f5f7fb;
+        }
+
+        button, input {
+            font: inherit;
+        }
+
+        button {
+            transition: background-color .18s ease, color .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+        }
+
+        #auth-screen {
+            background:
+                radial-gradient(ellipse at 18% 18%, rgba(96, 165, 250, .25), transparent 27rem),
+                linear-gradient(145deg, #101c36, #15294b 56%, #1d3760);
+        }
+
+        #auth-screen > div {
+            border: 1px solid rgba(255, 255, 255, .7);
+            box-shadow: 0 28px 80px rgba(5, 16, 37, .28);
+        }
+
+        #main-app nav {
+            border-bottom: 1px solid #e8edf5;
+            background: rgba(255, 255, 255, .9);
+            backdrop-filter: blur(14px);
+        }
+
+        #main-app nav > span {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            color: #17233c;
+            font-size: 1rem;
+            letter-spacing: -.025em;
+        }
+
+        #main-app nav > span::before {
+            content: "A";
+            display: grid;
+            width: 2.4rem;
+            height: 2.4rem;
+            place-items: center;
+            border-radius: .85rem;
+            background: linear-gradient(145deg, #2563eb, #4f46e5);
+            color: white;
+            font-size: 1rem;
+            box-shadow: 0 7px 16px rgba(37, 99, 235, .2);
+        }
+
+        #main-app nav button {
+            border: 1px solid #fee2e2;
+            border-radius: .7rem;
+            padding: .55rem .85rem;
+            font-weight: 700;
+        }
+
+        #main-app nav button:hover {
+            background: #fee2e2;
+        }
+
+        #main-app > div.max-w-md {
+            max-width: 34rem;
+            border: 1px solid #e8edf5;
+            background: rgba(255, 255, 255, .82);
+            padding: .35rem;
+        }
+
+        #main-app > div.max-w-md button {
+            padding: .75rem 1rem;
+        }
+
+        #main-app > div.max-w-md button.bg-blue-600 {
+            box-shadow: 0 5px 12px rgba(37, 99, 235, .19);
+        }
+
+        main.max-w-md {
+            max-width: 58rem;
+            margin-top: 1.75rem;
+        }
+
+        #section-student,
+        #section-teacher > div {
+            border: 1px solid #e8edf5;
+            border-radius: 1.35rem;
+            box-shadow: 0 12px 34px rgba(22, 38, 67, .06);
+        }
+
+        #section-student {
+            max-width: 44rem;
+            margin: 0 auto;
+            padding: clamp(1.35rem, 4vw, 2.2rem);
+        }
+
+        #section-student h2 {
+            margin-bottom: .35rem;
+            color: #17233c;
+            font-size: 1.5rem;
+            letter-spacing: -.035em;
+        }
+
+        #section-student .section-copy {
+            margin-bottom: 1.5rem;
+            color: #718096;
+            font-size: .9rem;
+            line-height: 1.5;
+        }
+
+        #section-student label {
+            display: block;
+            margin: 0 0 .45rem;
+            color: #34445f;
+            font-size: .82rem;
+            font-weight: 700;
+        }
+
+        #section-student input {
+            border: 1px solid #dfe6f0;
+            border-radius: .8rem;
+            background: #fbfcfe;
+            color: #17233c;
+            transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+        }
+
+        #section-student input:focus,
+        #auth-screen input:focus {
+            border-color: #6094f4;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, .12);
+        }
+
+        #reader {
+            border: 1px dashed #cbd6e5;
+            background: #f8faff;
+        }
+
+        #start-btn {
+            box-shadow: 0 8px 18px rgba(37, 99, 235, .19);
+        }
+
+        #start-btn:hover {
+            box-shadow: 0 11px 22px rgba(37, 99, 235, .25);
+            transform: translateY(-1px);
+        }
+
+        #section-student button:not(#start-btn) {
+            border-radius: .8rem;
+            background: #fff;
+        }
+
+        #section-student button:not(#start-btn):hover {
+            background: #eff6ff;
+        }
+
+        #section-teacher > div {
+            padding: clamp(1.35rem, 4vw, 2rem);
+        }
+
+        #section-teacher:not(.hidden) {
+            display: grid;
+            grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+            gap: 1.5rem;
+        }
+
+        #section-teacher:not(.hidden) > div {
+            margin-top: 0;
+        }
+
+        #section-teacher > div:first-child {
+            text-align: center;
+        }
+
+        #section-teacher h2 {
+            margin: 0 0 .35rem;
+            color: #17233c;
+            font-size: 1.25rem;
+            letter-spacing: -.025em;
+        }
+
+        #section-teacher .section-copy {
+            margin: 0 0 1.2rem;
+            color: #718096;
+            font-size: .9rem;
+        }
+
+        #qrcode {
+            display: inline-flex;
+            min-width: 13.5rem;
+            min-height: 13.5rem;
+            align-items: center;
+            justify-content: center;
+            border-width: 1px;
+            border-color: #e3eaf5;
+            border-radius: 1rem;
+            background: white;
+        }
+
+        #qrcode img {
+            display: block;
+            max-width: 100%;
+        }
+
+        #section-teacher > div:last-child > button {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #edf1f7;
+            padding: 0 0 1rem;
+            text-align: left;
+        }
+
+        #section-teacher > div:last-child > button::after {
+            content: "↻";
+            display: grid;
+            width: 2rem;
+            height: 2rem;
+            place-items: center;
+            border-radius: .65rem;
+            background: #eff6ff;
+            color: #2563eb;
+            font-size: 1.25rem;
+        }
+
+        #attendance-list li {
+            padding: .95rem 0;
+            color: #34445f;
+        }
+
+        #attendance-list li b {
+            color: #1b2942;
+            font-size: .95rem;
+        }
+
+        #attendance-list li small {
+            display: inline-block;
+            margin-top: .25rem;
+            color: #8491a6;
+        }
+
+        #auth-screen input {
+            border-color: #dfe6f0;
+            border-radius: .8rem;
+            background: #fbfcfe;
+        }
+
+        #auth-btn {
+            box-shadow: 0 8px 18px rgba(37, 99, 235, .19);
+        }
+
+        @media (max-width: 640px) {
+            #main-app nav {
+                padding-left: 1rem;
+                padding-right: 1rem;
+            }
+
+            main.max-w-md {
+                margin-top: 1.25rem;
+            }
+
+            #section-teacher:not(.hidden) {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            #section-teacher > div:first-child {
+                text-align: center;
+            }
+
+            #section-teacher > div:last-child > button {
+                text-align: left;
+            }
+        }
+    </style>
 </head>
 
 <body class="bg-slate-100 min-h-screen">
@@ -101,12 +383,15 @@
                 <h2 class="text-xl font-bold mb-4">
                     Submit Attendance
                 </h2>
+                <p class="section-copy">Enter your details, then scan the class QR code or submit your attendance manually.</p>
 
+                <label for="studentName">Full name</label>
                 <input id="studentName"
                        type="text"
                        placeholder="Your Full Name"
-                       class="w-full border p-3 rounded-xl mb-3">
+                       class="w-full border p-3 rounded-xl mb-4">
 
+                <label for="studentId">Student ID</label>
                 <input id="studentId"
                        type="text"
                        placeholder="Student ID"
@@ -138,6 +423,8 @@
 
                 <!-- QR Code -->
                 <div class="bg-white p-6 rounded-2xl shadow-md text-center">
+                    <h2>Class attendance QR</h2>
+                    <p class="section-copy">Share this code with students to record their attendance.</p>
                     <div id="qrcode"
                          class="inline-block p-4 border-4 border-blue-600 rounded-xl mb-4">
                     </div>
@@ -145,9 +432,11 @@
 
                 <!-- Attendance Records -->
                 <div class="bg-white p-6 rounded-2xl shadow-md">
+                    <h2>Recent attendance</h2>
+                    <p class="section-copy">Attendance submissions for this class.</p>
                     <button onclick="refreshRecords()"
                             class="w-full mb-4 text-blue-600 font-bold">
-                        Refresh List
+                        Refresh records
                     </button>
 
                     <ul id="attendance-list"
